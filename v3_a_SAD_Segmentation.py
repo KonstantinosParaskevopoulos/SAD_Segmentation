@@ -3,6 +3,12 @@ import h5py
 import numpy as np
 import config
 import argparse
+
+# 2 Separate Templates based on the first & last N traces of the Reference CO execution
+# 2 Separate SAD Sliding Window Passes:
+#   - 1 to find the beginning
+#   - 1 to find the end
+
 # --------------------------------------------------
 # Dataset Loader
 # --------------------------------------------------
