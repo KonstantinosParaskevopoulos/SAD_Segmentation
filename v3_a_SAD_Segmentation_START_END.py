@@ -1,0 +1,81 @@
+import os
+import h5py
+import config
+import argparse
+import SAD_lib
+
+# 2 Separate Templates based on the first & last N traces of the Reference CO execution
+# 2 Separate SAD Sliding Window Passes:
+#   - 1 to find the beginning
+#   - 1 to find the end
+
+
+# --------------------------------------------------
+# Main
+# --------------------------------------------------
+
+def main():
+
+    parser = argparse.ArgumentParser(
+        description="Create a smaller Chameleon HDF5 test dataset."
+    )
+
+    parser.add_argument(
+        "-tl", "--template_length",
+        type=int,
+        required=True,
+        help="Template Length in Samples."
+    )
+
+    parser.add_argument(
+        "-s", "--stride",
+        type=int,
+        required=True,
+        help="Template Sliding Window in Samples."
+    )
+
+    args = parser.parse_args()
+    TEMPLATE_LENGTH=args.template_length
+    STRIDE=args.stride
+
+    os.makedirs(config.OUTPUT_DIR, exist_ok=True)
+    
+    config.print_config(TEMPLATE_LENGTH, STRIDE)
+    
+    with h5py.File(config.HDF5_FILE, "r") as h5:
+
+        n_traces = len(h5["data/traces"])
+
+        start_template, end_template = SAD_lib.select_reference(h5, TEMPLATE_LENGTH)
+
+        for index in range(n_traces):
+
+            trace = SAD_lib.load_trace(h5, index)
+
+            start_scores = SAD_lib.calculate_sad(
+                trace, start_template, STRIDE #config.STRIDE
+            )
+
+            end_scores = SAD_lib.calculate_sad(
+                trace, end_template, STRIDE #config.STRIDE
+            )
+
+            boundaries = SAD_lib.select_boundaries_dbg(
+                start_scores, end_scores, len(trace), TEMPLATE_LENGTH, STRIDE
+            )
+
+            output_file = os.path.join(
+                config.OUTPUT_DIR, f"trace_{index}.txt"
+            )
+
+            with open(output_file, "w") as f:
+                if boundaries is None:
+                    f.write("nan\tnan\n")
+                else:
+                    f.write(f"{boundaries[0]}\t{boundaries[1]}\n")
+
+            print(f"Processed trace {index}/{n_traces - 1}")
+
+
+if __name__ == "__main__":
+    main()
