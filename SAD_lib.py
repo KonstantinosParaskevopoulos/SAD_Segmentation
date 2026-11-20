@@ -3,6 +3,7 @@ import h5py
 import numpy as np
 import config
 import argparse
+import matplotlib.pyplot as plt
 # --------------------------------------------------
 # Dataset Loader
 # --------------------------------------------------
@@ -182,37 +183,37 @@ def select_boundaries_dbg(start_scores, end_scores, trace_length, template_lengt
     rejected_long = 0
     rejected_out_of_bounds = 0
     valid_pairs = 0
-    
+
     for start, start_sad in start_candidates:
         for end_template_start, end_sad in end_candidates:
-        
+
             end = end_template_start + template_length
             duration = end - start
-    
+
             if duration < config.MIN_CO_LENGTH:
                 rejected_short += 1
                 continue
-    
+
             if (config.MAX_CO_LENGTH is not None and
                     duration > config.MAX_CO_LENGTH):
                 rejected_long += 1
                 continue
-    
+
             if end > trace_length:
                 rejected_out_of_bounds += 1
                 continue
-    
+
             valid_pairs += 1
-    
+
             score = (
                 start_sad / start_median +
                 end_sad / end_median
             )
-    
+
             if score < best_score:
                 best_score = score
                 best_pair = (start, end)
-    
+
     print(f"Rejected (too short): {rejected_short}")
     print(f"Rejected (too long): {rejected_long}")
     print(f"Rejected (out of bounds): {rejected_out_of_bounds}")
@@ -290,3 +291,59 @@ def select_boundaries_whole_CO(CO_scores, trace_length, template_length, stride)
             best_candidate = (start, end)
 
     return best_candidate
+
+# --------------------------------------------------
+# SAD Plot
+# --------------------------------------------------
+
+def plot_sad_scores(scores, candidates, stride, title, output_file):
+
+    sample_indices = np.arange(len(scores)) * stride
+
+    fig, ax = plt.subplots(figsize=(14, 5))
+
+    # Plot all SAD scores
+    ax.plot(
+        sample_indices,
+        scores,
+        linewidth=0.8,
+        label="SAD scores"
+    )
+
+    # Plot candidate matches
+    if candidates:
+        candidate_positions = [candidate[0] for candidate in candidates]
+        candidate_scores = [candidate[1] for candidate in candidates]
+
+        ax.scatter(
+            candidate_positions,
+            candidate_scores,
+            color="red",
+            marker="x",
+            s=60,
+            zorder=3,
+            label="Selected candidates"
+        )
+
+        # Annotate candidate positions
+        for i, (position, score) in enumerate(candidates):
+            ax.annotate(
+                str(i + 1),
+                (position, score),
+                xytext=(0, 8),
+                textcoords="offset points",
+                ha="center",
+                fontsize=8
+            )
+
+    ax.set_title(title)
+    ax.set_xlabel("Sample index")
+    ax.set_ylabel("SAD score")
+
+    ax.grid(True, alpha=0.3)
+    ax.legend()
+    fig.tight_layout()
+
+    # Export to PDF
+    fig.savefig(output_file, format="pdf", bbox_inches="tight")
+    plt.close(fig)
