@@ -33,12 +33,20 @@ def main():
         required=True,
         help="Template Sliding Window in Samples."
     )
+    parser.add_argument(
+    "--plot",
+    action="store_true",
+    help="Export SAD score plots to PDF."
+    )
 
     args = parser.parse_args()
     TEMPLATE_LENGTH=args.template_length
     STRIDE=args.stride
 
     os.makedirs(config.OUTPUT_DIR, exist_ok=True)
+    if args.plot:
+        plot_dir = os.path.join(config.OUTPUT_DIR, "plots")
+        os.makedirs(plot_dir, exist_ok=True)
     
     config.print_config(TEMPLATE_LENGTH, STRIDE)
     
@@ -61,7 +69,7 @@ def main():
             )
 
             boundaries = SAD_lib.select_boundaries_dbg(
-                start_scores, end_scores, len(trace), TEMPLATE_LENGTH, STRIDE
+                start_scores, end_scores, len(trace), TEMPLATE_LENGTH, STRIDE, args.plot, index
             )
 
             output_file = os.path.join(

@@ -122,7 +122,7 @@ def find_candidates(scores, stride, top_k):
 # Joint Boundary Selection
 # --------------------------------------------------
 
-def select_boundaries(start_scores, end_scores, trace_length, template_length, stride):
+def select_boundaries(start_scores, end_scores, trace_length, template_length, stride, plot=False, trace_index=None):
     start_candidates = find_candidates(
         start_scores, stride, config.TOP_K #config.stride
     )
@@ -130,6 +130,27 @@ def select_boundaries(start_scores, end_scores, trace_length, template_length, s
     end_candidates = find_candidates(
         end_scores, stride, config.TOP_K #config.stride
     )
+    
+    # Plot SAD scores and candidate positions
+    if plot:
+        plot_dir = os.path.join(config.OUTPUT_DIR, "plots")
+        os.makedirs(plot_dir, exist_ok=True)
+
+        plot_sad_scores(
+            start_scores,
+            start_candidates,
+            stride,
+            f"Trace {trace_index} - Start Template",
+            os.path.join(plot_dir, f"trace_{trace_index}_start.pdf")
+        )
+
+        plot_sad_scores(
+            end_scores,
+            end_candidates,
+            stride,
+            f"Trace {trace_index} - End Template",
+            os.path.join(plot_dir, f"trace_{trace_index}_end.pdf")
+        )
 
     start_median = max(float(np.median(start_scores)), 1.0)
     end_median = max(float(np.median(end_scores)), 1.0)
@@ -164,7 +185,7 @@ def select_boundaries(start_scores, end_scores, trace_length, template_length, s
 
     return best_pair
 
-def select_boundaries_dbg(start_scores, end_scores, trace_length, template_length, stride):
+def select_boundaries_dbg(start_scores, end_scores, trace_length, template_length, stride, plot=False, trace_index=None):
     start_candidates = find_candidates(
         start_scores, stride, config.TOP_K #config.stride
     )
@@ -172,6 +193,27 @@ def select_boundaries_dbg(start_scores, end_scores, trace_length, template_lengt
     end_candidates = find_candidates(
         end_scores, stride, config.TOP_K #config.stride
     )
+    
+    # Plot SAD scores and candidate positions
+    if plot:
+        plot_dir = os.path.join(config.OUTPUT_DIR, "plots")
+        os.makedirs(plot_dir, exist_ok=True)
+
+        plot_sad_scores(
+            start_scores,
+            start_candidates,
+            stride,
+            f"Trace {trace_index} - Start Template",
+            os.path.join(plot_dir, f"trace_{trace_index}_start.pdf")
+        )
+
+        plot_sad_scores(
+            end_scores,
+            end_candidates,
+            stride,
+            f"Trace {trace_index} - End Template",
+            os.path.join(plot_dir, f"trace_{trace_index}_end.pdf")
+        )
 
     start_median = max(float(np.median(start_scores)), 1.0)
     end_median = max(float(np.median(end_scores)), 1.0)
@@ -262,7 +304,24 @@ def select_boundaries_dbg(start_scores, end_scores, trace_length, template_lengt
 
 #     return best_pair
 
-def select_boundaries_whole_CO(CO_scores, trace_length, template_length, stride):
+def select_boundaries_whole_CO(CO_scores, trace_length, template_length, stride, plot=False, trace_index=None):
+    CO_candidates = find_candidates(
+        CO_scores, stride, config.TOP_K #config.stride
+    )
+
+    
+    # Plot SAD scores and candidate positions
+    if plot:
+        plot_dir = os.path.join(config.OUTPUT_DIR, "plots")
+        os.makedirs(plot_dir, exist_ok=True)
+
+        plot_sad_scores(
+            CO_scores,
+            CO_candidates,
+            stride,
+            f"Trace {trace_index} - Start Template",
+            os.path.join(plot_dir, f"trace_{trace_index}_start.pdf")
+        )
 
     if template_length < config.MIN_CO_LENGTH:
         return None
