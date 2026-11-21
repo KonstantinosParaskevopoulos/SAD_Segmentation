@@ -21,12 +21,12 @@ def main():
         description="Create a smaller Chameleon HDF5 test dataset."
     )
 
-    parser.add_argument(
-        "-tl", "--template_length",
-        type=int,
-        required=True,
-        help="Template Length in Samples."
-    )
+    # parser.add_argument(
+    #     "-tl", "--template_length",
+    #     type=int,
+    #     required=True,
+    #     help="Template Length in Samples."
+    # )
 
     parser.add_argument(
         "-s", "--stride",
@@ -35,13 +35,13 @@ def main():
         help="Template Sliding Window in Samples."
     )
     parser.add_argument(
-        "--plot",
+        "-p", "--plot",
         action="store_true",
         help="Export SAD score plots to PDF."
     )
 
     args = parser.parse_args()
-    TEMPLATE_LENGTH=args.template_length
+    #TEMPLATE_LENGTH=args.template_length
     STRIDE=args.stride
 
     os.makedirs(config.OUTPUT_DIR, exist_ok=True)
@@ -49,14 +49,15 @@ def main():
         plot_dir = os.path.join(config.OUTPUT_DIR, "plots")
         os.makedirs(plot_dir, exist_ok=True)
     
-    config.print_config(TEMPLATE_LENGTH, STRIDE)
+    config.print_config(None , STRIDE)
     
     with h5py.File(config.HDF5_FILE, "r") as h5:
 
         n_traces = len(h5["data/traces"])
 
         CO_template = SAD_lib.select_reference_whole_CO(h5)
-
+        TEMPLATE_LENGTH = len(CO_template)
+        print(f"TEMPLATE LENGTH: {TEMPLATE_LENGTH}")
         for index in range(n_traces):
 
             trace = SAD_lib.load_trace(h5, index)

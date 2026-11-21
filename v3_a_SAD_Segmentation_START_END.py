@@ -34,7 +34,7 @@ def main():
         help="Template Sliding Window in Samples."
     )
     parser.add_argument(
-    "--plot",
+    "-p", "--plot",
     action="store_true",
     help="Export SAD score plots to PDF."
     )
