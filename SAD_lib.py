@@ -62,8 +62,8 @@ def select_reference_whole_CO(h5):
     start = max(0, start)
     end = min(len(trace), end)
 
-    if end - start < 2 * template_length: #config.TEMPLATE_LENGTH:
-        raise ValueError("Selected CO is too short for both templates.")
+    # if end - start < 2 * template_length: #config.TEMPLATE_LENGTH:
+    #     raise ValueError("Selected CO is too short for both templates.")
 
     CO_template = trace[start:end].copy()  #config.TEMPLATE_LENGTH
     #end_template = trace[end - template_length:end].copy() #config.TEMPLATE_LENGTH

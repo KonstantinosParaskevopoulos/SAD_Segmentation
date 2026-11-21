@@ -49,7 +49,7 @@ JITTER = 0
 #0.001*win_size_per_counter[COUNTERMEASURE]
 #STRIDE = 10 
 #stride_per_counter[COUNTERMEASURE]
-TOP_K = 10
+TOP_K = 1
 
 MIN_CO_LENGTH = 512
 MAX_CO_LENGTH = None  # None = unrestricted
@@ -63,6 +63,7 @@ def print_config(TEMPLATE_LENGTH, STRIDE):
     print(f"TEMPLATE SIZE: {TEMPLATE_LENGTH}")
     print(f"STRIDE {STRIDE}")
     print(f"SELECTION JITTER: {JITTER}")
+    print(f"TOP_K: {TOP_K}")
 
     print("\n-- In/Out File Config")
     print(f"HDF5_FILE: {HDF5_FILE}")

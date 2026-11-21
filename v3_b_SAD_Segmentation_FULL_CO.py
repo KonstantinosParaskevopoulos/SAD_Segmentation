@@ -55,7 +55,7 @@ def main():
 
         n_traces = len(h5["data/traces"])
 
-        CO_template = SAD_lib.select_reference_whole_CO(h5, TEMPLATE_LENGTH)
+        CO_template = SAD_lib.select_reference_whole_CO(h5)
 
         for index in range(n_traces):
 
