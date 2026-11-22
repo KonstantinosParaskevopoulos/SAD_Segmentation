@@ -503,10 +503,12 @@ def evaluate_results(h5, n_traces):
             end_error,
             success
         ])
-    success_rate = np.mean(results[:, 3]) * 100
     results = np.array(results)
+    
+    success_rate = np.mean(results[:, 3]) * 100
     print(f"Detection success rate: {success_rate:.2f}%")
     print(f"Successful detections: {int(np.sum(results[:, 3]))}/{n_traces}")
+
     # Save metrics: average error, start error, end error
     output_file = os.path.join(
         config.OUTPUT_DIR, "errors.txt"
@@ -547,7 +549,7 @@ def plot_error_histogram(results):
 
     fig, ax = plt.subplots(figsize=(10, 5))
 
-    ax.hist(values, bins=50, edgecolor="black")
+    ax.hist(values, bins=50)
 
     ax.set_title(f"Histogram of {label}")
     ax.set_xlabel(f"{label} (samples)")
