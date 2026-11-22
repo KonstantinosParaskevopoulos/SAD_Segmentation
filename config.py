@@ -49,7 +49,7 @@ JITTER = 0
 #0.001*win_size_per_counter[COUNTERMEASURE]
 #STRIDE = 10 
 #stride_per_counter[COUNTERMEASURE]
-TOP_K = 1
+TOP_K = 10
 
 MIN_CO_LENGTH = 512
 MAX_CO_LENGTH = None  # None = unrestricted

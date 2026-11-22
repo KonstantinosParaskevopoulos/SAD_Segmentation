@@ -30,7 +30,8 @@ def main():
     parser.add_argument(
         "-s", "--stride",
         type=int,
-        required=True,
+        default=1,
+        required=False,
         help="Template Sliding Window in Samples."
     )
     parser.add_argument(
@@ -68,7 +69,7 @@ def main():
                 trace, end_template, STRIDE #config.STRIDE
             )
 
-            boundaries = SAD_lib.select_boundaries_dbg(
+            boundaries = SAD_lib.select_boundaries(
                 start_scores, end_scores, len(trace), TEMPLATE_LENGTH, STRIDE, args.plot, index
             )
 
@@ -81,8 +82,10 @@ def main():
                     f.write("nan\tnan\n")
                 else:
                     f.write(f"{boundaries[0]}\t{boundaries[1]}\n")
-
+            results = SAD_lib.evaluate_results(h5, n_traces)
+            SAD_lib.plot_error_histogram(results)
             print(f"Processed trace {index}/{n_traces - 1}")
+            
 
 
 if __name__ == "__main__":

@@ -122,16 +122,133 @@ def find_candidates(scores, stride, top_k):
 # Joint Boundary Selection
 # --------------------------------------------------
 
-def select_boundaries(start_scores, end_scores, trace_length, template_length, stride, plot=False, trace_index=None):
+# def select_boundaries(start_scores, end_scores, trace_length, template_length, stride, plot=False, trace_index=None):
+#     start_candidates = find_candidates(
+#         start_scores, stride, config.TOP_K #config.stride
+#     )
+
+#     end_candidates = find_candidates(
+#         end_scores, stride, config.TOP_K #config.stride
+#     )
+    
+#     # Plot SAD scores and candidate positions
+#     if plot:
+#         plot_dir = os.path.join(config.OUTPUT_DIR, "plots")
+#         os.makedirs(plot_dir, exist_ok=True)
+
+#         plot_sad_scores(
+#             start_scores,
+#             start_candidates,
+#             stride,
+#             f"Trace {trace_index} - Start Template",
+#             os.path.join(plot_dir, f"trace_{trace_index}_start.pdf")
+#         )
+
+#         plot_sad_scores(
+#             end_scores,
+#             end_candidates,
+#             stride,
+#             f"Trace {trace_index} - End Template",
+#             os.path.join(plot_dir, f"trace_{trace_index}_end.pdf")
+#         )
+
+#     start_median = max(float(np.median(start_scores)), 1.0)
+#     end_median = max(float(np.median(end_scores)), 1.0)
+
+#     best_pair = None
+#     best_score = float("inf")
+
+#     for start, start_sad in start_candidates:
+#         for end_template_start, end_sad in end_candidates:
+
+#             end = end_template_start + template_length #config.TEMPLATE_LENGTH
+
+#             duration = end - start
+
+#             if duration < config.MIN_CO_LENGTH:
+#                 continue
+
+#             if config.MAX_CO_LENGTH is not None and duration > config.MAX_CO_LENGTH:
+#                 continue
+
+#             if end > trace_length:
+#                 continue
+
+#             score = (
+#                 start_sad / start_median +
+#                 end_sad / end_median
+#             )
+
+#             if score < best_score:
+#                 best_score = score
+#                 best_pair = (start, end)
+
+#     return best_pair
+
+def select_boundaries(      # Latest Version End scans start after Start pinpoint
+    start_scores, end_scores, trace_length,
+    template_length, stride, plot=False, trace_index=None
+):
     start_candidates = find_candidates(
-        start_scores, stride, config.TOP_K #config.stride
+        start_scores, stride, config.TOP_K
     )
 
-    end_candidates = find_candidates(
-        end_scores, stride, config.TOP_K #config.stride
-    )
+    if not start_candidates:
+        return None
+
+    # Select the best start candidate
+    start, start_sad = start_candidates[0]
+
+    # Only consider end-template matches after the detected start
+    valid_end_scores = end_scores.copy()
+
+    # End-template start must be after the start-template match
+    first_valid_index = (start + template_length + stride - 1) // stride
+
+    valid_end_scores[:first_valid_index] = np.iinfo(
+        valid_end_scores.dtype
+    ).max
     
-    # Plot SAD scores and candidate positions
+    plot_end_scores = end_scores.astype(float)
+    plot_end_scores[:first_valid_index] = np.nan
+
+    end_candidates = find_candidates(
+        valid_end_scores, stride, config.TOP_K
+    )
+
+    if not end_candidates:
+        return None
+
+    best_pair = None
+    best_score = float("inf")
+
+    start_median = max(float(np.median(start_scores)), 1.0)
+    end_median = max(float(np.median(end_scores)), 1.0)
+
+    for end_template_start, end_sad in end_candidates:
+
+        end = end_template_start + template_length
+        duration = end - start
+
+        if duration < config.MIN_CO_LENGTH:
+            continue
+
+        if (config.MAX_CO_LENGTH is not None and
+                duration > config.MAX_CO_LENGTH):
+            continue
+
+        if end > trace_length:
+            continue
+
+        score = (
+            start_sad / start_median +
+            end_sad / end_median
+        )
+
+        if score < best_score:
+            best_score = score
+            best_pair = (start, end)
+
     if plot:
         plot_dir = os.path.join(config.OUTPUT_DIR, "plots")
         os.makedirs(plot_dir, exist_ok=True)
@@ -141,50 +258,23 @@ def select_boundaries(start_scores, end_scores, trace_length, template_length, s
             start_candidates,
             stride,
             f"Trace {trace_index} - Start Template",
-            os.path.join(plot_dir, f"trace_{trace_index}_start.pdf")
+            os.path.join(plot_dir, f"trace_{trace_index}_start.pdf"),
+            boundaries=best_pair
         )
 
         plot_sad_scores(
-            end_scores,
+            plot_end_scores,
             end_candidates,
             stride,
             f"Trace {trace_index} - End Template",
-            os.path.join(plot_dir, f"trace_{trace_index}_end.pdf")
+            os.path.join(plot_dir, f"trace_{trace_index}_end.pdf"),
+            boundaries=best_pair
         )
-
-    start_median = max(float(np.median(start_scores)), 1.0)
-    end_median = max(float(np.median(end_scores)), 1.0)
-
-    best_pair = None
-    best_score = float("inf")
-
-    for start, start_sad in start_candidates:
-        for end_template_start, end_sad in end_candidates:
-
-            end = end_template_start + template_length #config.TEMPLATE_LENGTH
-
-            duration = end - start
-
-            if duration < config.MIN_CO_LENGTH:
-                continue
-
-            if config.MAX_CO_LENGTH is not None and duration > config.MAX_CO_LENGTH:
-                continue
-
-            if end > trace_length:
-                continue
-
-            score = (
-                start_sad / start_median +
-                end_sad / end_median
-            )
-
-            if score < best_score:
-                best_score = score
-                best_pair = (start, end)
 
     return best_pair
 
+
+# Original Function Start and End scans start at 0 
 def select_boundaries_dbg(start_scores, end_scores, trace_length, template_length, stride, plot=False, trace_index=None):
     start_candidates = find_candidates(
         start_scores, stride, config.TOP_K #config.stride
@@ -263,46 +353,6 @@ def select_boundaries_dbg(start_scores, end_scores, trace_length, template_lengt
 
     return best_pair
 
-# def select_boundaries_whole_CO(CO_scores, trace_length, template_length, stride):
-#     # start_candidates = find_candidates(
-#     #     start_scores, stride, config.TOP_K #config.stride
-#     # )
-
-#     # end_candidates = find_candidates(
-#     #     end_scores, stride, config.TOP_K #config.stride
-#     # )
-
-#     CO_candidates = find_candidates(
-#         CO_scores, stride, config.TOP_K #config.stride
-#     )
-
-#     #start_median = max(float(np.median(start_scores)), 1.0)
-#     #end_median = max(float(np.median(end_scores)), 1.0)
-#     median = max(float(np.median(CO_scores)), 1.0)
-    
-#     best_pair = None
-#     best_score = float("inf")
-
-#     #for start, start_sad in start_candidates:
-#     for CO_template_start, CO_sad in CO_candidates:
-#      end = CO_template_start + template_length #config.TEMPLATE_LENGTH
-#      duration = end - CO_template_start #start
-     
-#      if duration < config.MIN_CO_LENGTH:
-#             continue
-#      if config.MAX_CO_LENGTH is not None and duration > config.MAX_CO_LENGTH:
-#             continue
-#      if end > trace_length:
-#             continue
-#      score = CO_sad / median #(
-#         #     start_sad / start_median +
-#         #     end_sad / end_median
-#         # )
-#      if score < best_score:
-#             best_score = score
-#             best_pair = (CO_template_start, end)
-
-#     return best_pair
 
 def select_boundaries_whole_CO(CO_scores, trace_length, template_length, stride, plot=False, trace_index=None):
     CO_candidates = find_candidates(
@@ -355,7 +405,7 @@ def select_boundaries_whole_CO(CO_scores, trace_length, template_length, stride,
 # SAD Plot
 # --------------------------------------------------
 
-def plot_sad_scores(scores, candidates, stride, title, output_file):
+def plot_sad_scores(scores, candidates, stride, title, output_file, boundaries=None):
 
     sample_indices = np.arange(len(scores)) * stride
 
@@ -394,6 +444,15 @@ def plot_sad_scores(scores, candidates, stride, title, output_file):
                 ha="center",
                 fontsize=8
             )
+    if boundaries is not None:
+        ax.axvline(
+            boundaries[0], color="green",
+            linestyle="--", label="CO start"
+        )
+        ax.axvline(
+            boundaries[1], color="purple",
+            linestyle="--", label="CO end"
+        )
 
     ax.set_title(title)
     ax.set_xlabel("Sample index")
@@ -405,4 +464,102 @@ def plot_sad_scores(scores, candidates, stride, title, output_file):
 
     # Export to PDF
     fig.savefig(output_file, format="pdf", bbox_inches="tight")
+    plt.close(fig)
+
+
+def evaluate_results(h5, n_traces):
+    results = []
+
+    for index in range(n_traces):
+        # Load ground-truth boundaries
+        gt_start, gt_end = load_pinpoint(
+            h5, index, config.REFERENCE_PINPOINT
+        )
+
+        # Load detected boundaries
+        result_file = os.path.join(
+            config.OUTPUT_DIR, f"trace_{index}.txt"
+        )
+        detected_start, detected_end = np.loadtxt(
+            result_file, delimiter="\t", ndmin=1
+        )
+
+        # Failed detection
+        if np.isnan(detected_start) or np.isnan(detected_end):
+            avg_error = np.nan
+            start_error = np.nan
+            end_error = np.nan
+            success = 0
+
+        else:
+            start_error = abs(detected_start - gt_start)
+            end_error = abs(detected_end - gt_end)
+            avg_error = (start_error + end_error) / 2
+            success = 1
+
+        results.append([
+            avg_error,
+            start_error,
+            end_error,
+            success
+        ])
+    success_rate = np.mean(results[:, 3]) * 100
+    results = np.array(results)
+    print(f"Detection success rate: {success_rate:.2f}%")
+    print(f"Successful detections: {int(np.sum(results[:, 3]))}/{n_traces}")
+    # Save metrics: average error, start error, end error
+    output_file = os.path.join(
+        config.OUTPUT_DIR, "errors.txt"
+    )
+
+    np.savetxt(
+        output_file,
+        results,
+        fmt="%.2f",
+        delimiter="\t"
+    )
+
+    return results
+
+
+def plot_error_histogram(results):
+    # Select which metric to plot
+    PLOT_METRIC = "avg_error"
+
+    metrics = {
+        "avg_error": (0, "Average Boundary Error"),
+        "start_error": (1, "Start Boundary Error"),
+        "end_error": (2, "End Boundary Error")
+    }
+
+    if PLOT_METRIC not in metrics:
+        raise ValueError(f"Unknown metric: {PLOT_METRIC}")
+
+    column, label = metrics[PLOT_METRIC]
+    values = results[:, column]
+
+    # Ignore failed detections
+    values = values[np.isfinite(values)]
+
+    if len(values) == 0:
+        print("No valid errors available for plotting.")
+        return
+
+    fig, ax = plt.subplots(figsize=(10, 5))
+
+    ax.hist(values, bins=50, edgecolor="black")
+
+    ax.set_title(f"Histogram of {label}")
+    ax.set_xlabel(f"{label} (samples)")
+    ax.set_ylabel("Number of traces")
+    ax.grid(axis="y", alpha=0.3)
+
+    fig.tight_layout()
+
+    output_file = os.path.join(
+        config.OUTPUT_DIR,
+        f"{PLOT_METRIC}_histogram.pdf"
+    )
+
+    fig.savefig(output_file, format="pdf")
     plt.close(fig)
