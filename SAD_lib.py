@@ -517,7 +517,7 @@ def evaluate_results(h5, n_traces):
     np.savetxt(
         output_file,
         results,
-        fmt="%.2f",
+        fmt="%.0f",
         delimiter="\t"
     )
 
