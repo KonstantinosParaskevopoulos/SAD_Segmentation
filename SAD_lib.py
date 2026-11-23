@@ -524,37 +524,155 @@ def evaluate_results(h5, n_traces):
     return results
 
 
+# def plot_error_histogram(results):
+#     # Select which metric to plot
+#     PLOT_METRIC = "avg_error"
+
+#     metrics = {
+#         "avg_error": (0, "Average Boundary Error"),
+#         "start_error": (1, "Start Boundary Error"),
+#         "end_error": (2, "End Boundary Error")
+#     }
+
+#     if PLOT_METRIC not in metrics:
+#         raise ValueError(f"Unknown metric: {PLOT_METRIC}")
+
+#     column, label = metrics[PLOT_METRIC]
+#     values = results[:, column]
+
+#     # Ignore failed detections
+#     values = values[np.isfinite(values)]
+
+#     if len(values) == 0:
+#         print("No valid errors available for plotting.")
+#         return
+
+#     fig, ax = plt.subplots(figsize=(10, 5))
+
+#     ax.hist(values, bins=50)
+
+#     ax.set_title(f"Histogram of {label}")
+#     ax.set_xlabel(f"{label} (samples)")
+#     ax.set_ylabel("Number of traces")
+#     ax.grid(axis="y", alpha=0.3)
+
+#     fig.tight_layout()
+
+#     output_file = os.path.join(
+#         config.OUTPUT_DIR,
+#         f"{PLOT_METRIC}_histogram.pdf"
+#     )
+
+#     fig.savefig(output_file, format="pdf")
+#     plt.close(fig)
+
+
 def plot_error_histogram(results):
-    # Select which metric to plot
+
+    # =========================
+    # Plot configuration
+    # =========================
+
     PLOT_METRIC = "avg_error"
 
-    metrics = {
+    METRICS = {
         "avg_error": (0, "Average Boundary Error"),
         "start_error": (1, "Start Boundary Error"),
         "end_error": (2, "End Boundary Error")
     }
 
-    if PLOT_METRIC not in metrics:
+    NUM_BINS = 50
+    PERCENTILE = 95
+    FIGSIZE = (10, 5)
+
+    BAR_COLOR = "steelblue"
+    EDGE_COLOR = "black"
+    GRID_ALPHA = 0.3
+
+    MEAN_COLOR = "red"
+    MEDIAN_COLOR = "green"
+    PERCENTILE_COLOR = "darkorange"
+
+    # =========================
+    # Select metric
+    # =========================
+
+    if PLOT_METRIC not in METRICS:
         raise ValueError(f"Unknown metric: {PLOT_METRIC}")
 
-    column, label = metrics[PLOT_METRIC]
-    values = results[:, column]
+    column, label = METRICS[PLOT_METRIC]
 
-    # Ignore failed detections
+    values = results[:, column]
     values = values[np.isfinite(values)]
 
     if len(values) == 0:
-        print("No valid errors available for plotting.")
-        return
+        raise ValueError("No valid errors available for plotting.")
 
-    fig, ax = plt.subplots(figsize=(10, 5))
+    # =========================
+    # Calculate statistics
+    # =========================
 
-    ax.hist(values, bins=50)
+    mean_error = np.mean(values)
+    median_error = np.median(values)
+    percentile_error = np.percentile(values, PERCENTILE)
+
+    success_rate = np.mean(results[:, 3]) * 100
+    successful_detections = int(np.sum(results[:, 3]))
+    total_traces = len(results)
+
+    # =========================
+    # Plot histogram
+    # =========================
+
+    fig, ax = plt.subplots(figsize=FIGSIZE)
+
+    ax.hist(
+        values,
+        bins=NUM_BINS,
+        color=BAR_COLOR,
+        #edgecolor=EDGE_COLOR,
+        alpha=0.85
+    )
+
+    ax.axvline(
+        mean_error, color=MEAN_COLOR, linestyle="--",
+        linewidth=2, label=f"Mean: {mean_error:.2f}"
+    )
+
+    ax.axvline(
+        median_error, color=MEDIAN_COLOR, linestyle="-.",
+        linewidth=2, label=f"Median: {median_error:.2f}"
+    )
+
+    ax.axvline(
+        percentile_error, color=PERCENTILE_COLOR, linestyle=":",
+        linewidth=2, label=f"{PERCENTILE}th percentile: {percentile_error:.2f}"
+    )
+
+    stats_text = (
+        f"Detection success: {success_rate:.2f}% "
+        f"({successful_detections}/{total_traces})\n"
+        f"Mean: {mean_error:.2f}\n"
+        f"Median: {median_error:.2f}\n"
+        f"{PERCENTILE}th percentile: {percentile_error:.2f}"
+    )
+
+    ax.text(
+        0.97, 0.7,
+        stats_text,
+        transform=ax.transAxes,
+        verticalalignment="top",
+        horizontalalignment="right",
+        fontsize=10,
+        bbox=dict(boxstyle="round", facecolor="white", alpha=0.85)
+    )
 
     ax.set_title(f"Histogram of {label}")
     ax.set_xlabel(f"{label} (samples)")
     ax.set_ylabel("Number of traces")
-    ax.grid(axis="y", alpha=0.3)
+
+    ax.grid(axis="y", alpha=GRID_ALPHA)
+    ax.legend()
 
     fig.tight_layout()
 
@@ -563,5 +681,12 @@ def plot_error_histogram(results):
         f"{PLOT_METRIC}_histogram.pdf"
     )
 
-    fig.savefig(output_file, format="pdf")
+    fig.savefig(output_file, format="pdf", bbox_inches="tight")
     plt.close(fig)
+
+    print(f"Histogram saved to: {output_file}")
+    print(f"Valid detections: {len(values)}/{total_traces}")
+    print(f"Detection success rate: {success_rate:.2f}%")
+    print(f"Mean error: {mean_error:.2f} samples")
+    print(f"Median error: {median_error:.2f} samples")
+    print(f"{PERCENTILE}th percentile: {percentile_error:.2f} samples")
