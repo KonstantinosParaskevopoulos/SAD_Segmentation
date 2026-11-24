@@ -39,14 +39,20 @@ def main():
     action="store_true",
     help="Export SAD score plots to PDF."
     )
-
+    parser.add_argument(
+        "--output_dir",
+        type=str,
+        default=config.OUTPUT_DIR,
+        help="Output directory for this run."
+    )
     args = parser.parse_args()
     TEMPLATE_LENGTH=args.template_length
     STRIDE=args.stride
-
-    os.makedirs(config.OUTPUT_DIR, exist_ok=True)
+    OUTPUT_DIR = args.output_dir
+    
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
     if args.plot:
-        plot_dir = os.path.join(config.OUTPUT_DIR, "plots")
+        plot_dir = os.path.join(OUTPUT_DIR, "plots")
         os.makedirs(plot_dir, exist_ok=True)
     
     config.print_config(TEMPLATE_LENGTH, STRIDE)
@@ -74,7 +80,7 @@ def main():
             )
 
             output_file = os.path.join(
-                config.OUTPUT_DIR, f"trace_{index}.txt"
+                OUTPUT_DIR, f"trace_{index}.txt"
             )
 
             with open(output_file, "w") as f:

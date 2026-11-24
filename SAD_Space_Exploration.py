@@ -1,0 +1,325 @@
+
+import os
+import sys
+import argparse
+import subprocess
+import numpy as np
+import matplotlib.pyplot as plt
+import config
+
+
+# ==================================================
+# Configuration
+# ==================================================
+
+SAD_SCRIPT = "v3_a_SAD_Segmentation_START_END.py"
+
+TEMPLATE_LENGTHS = [
+    100,
+    200,
+    500,
+    1000,
+    2000,
+    5000,
+    10000,
+    20000,
+    50000,
+    70000, # Half the CO length
+    #100000 # Only for RD
+]
+
+STRIDE = 1
+
+# Reference method results
+OTHER_METHOD_MEAN_ERROR = 1500.0
+OTHER_METHOD_TPR = 95.0
+
+# Composite score configuration
+ERROR_SCALE = 1000.0
+ERROR_WEIGHT = 0.5
+TPR_WEIGHT = 0.5
+
+# Plot configuration
+FIGSIZE = (10, 5)
+GRID_ALPHA = 0.3
+
+MEAN_COLOR = "steelblue"
+TPR_COLOR = "steelblue"
+REFERENCE_COLOR = "red"
+
+# Output configuration
+EXPLORATION_DIR = os.path.join(
+    config.OUTPUT_DIR, "template_length_sweep"
+)
+
+RESULTS_FILE = os.path.join(
+    EXPLORATION_DIR, "space_exploration.txt"
+)
+
+
+# ==================================================
+# Execute SAD for each template length
+# ==================================================
+
+def run_exploration():
+
+    os.makedirs(EXPLORATION_DIR, exist_ok=True)
+
+    all_results = []
+
+    for template_length in TEMPLATE_LENGTHS:
+
+        print("\n" + "=" * 50)
+        print(f"Template length: {template_length}")
+        print("=" * 50)
+
+        # Separate output directory for each run
+        run_dir = os.path.join(
+            EXPLORATION_DIR,
+            f"template_{template_length}"
+        )
+
+        os.makedirs(run_dir, exist_ok=True)
+
+        # Execute the SAD script
+        subprocess.run(
+            [
+                sys.executable,
+                SAD_SCRIPT,
+                "-tl", str(template_length),
+                "-s", str(STRIDE),
+                "--output_dir", run_dir
+            ],
+            check=True
+        )
+
+        # Load evaluation results
+        errors_file = os.path.join(run_dir, "errors.txt")
+
+        results = np.loadtxt(
+            errors_file,
+            delimiter="\t",
+            ndmin=2
+        )
+
+        # Calculate mean error using successful detections only
+        avg_errors = results[:, 0]
+        valid_errors = avg_errors[np.isfinite(avg_errors)]
+
+        if len(valid_errors) > 0:
+            mean_error = np.mean(valid_errors)
+        else:
+            mean_error = np.nan
+
+        # Detection success rate
+        success = results[:, 3]
+
+        successful_detections = int(np.sum(success))
+        total_traces = len(results)
+
+        tpr = np.mean(success) * 100
+
+        # Composite score
+        if np.isfinite(mean_error):
+            error_quality = 1 / (
+                1 + mean_error / ERROR_SCALE
+            )
+
+            score = (
+                ERROR_WEIGHT * error_quality +
+                TPR_WEIGHT * (tpr / 100)
+            )
+        else:
+            score = np.nan
+
+        all_results.append([
+            template_length,
+            mean_error,
+            tpr,
+            successful_detections,
+            total_traces,
+            score
+        ])
+
+        print(f"Mean error: {mean_error:.2f} samples")
+        print(f"Detection rate: {tpr:.2f}%")
+        print(f"Composite score: {score:.4f}")
+
+    all_results = np.array(all_results)
+
+    # Save all numerical results
+    np.savetxt(
+        RESULTS_FILE,
+        all_results,
+        delimiter="\t",
+        fmt=["%d", "%.2f", "%.2f", "%d", "%d", "%.5f"],
+        header=(
+            "template_length\tmean_error\tTPR\t"
+            "successful_detections\ttotal_traces\tscore"
+        ),
+        comments=""
+    )
+
+    print("\nSpace exploration completed.")
+    print(f"Results saved to: {RESULTS_FILE}")
+
+    return all_results
+
+
+# ==================================================
+# Plot results
+# ==================================================
+
+def plot_results(results):
+
+    template_lengths = results[:, 0]
+    mean_errors = results[:, 1]
+    tpr_values = results[:, 2]
+    scores = results[:, 5]
+
+    # ----------------------------------------------
+    # Plot 1: Mean error
+    # ----------------------------------------------
+
+    fig, ax = plt.subplots(figsize=FIGSIZE)
+
+    ax.plot(
+        template_lengths,
+        mean_errors,
+        marker="o",
+        linewidth=2,
+        color=MEAN_COLOR,
+        label="SAD mean error"
+    )
+
+    ax.axhline(
+        OTHER_METHOD_MEAN_ERROR,
+        color=REFERENCE_COLOR,
+        linestyle="--",
+        linewidth=2,
+        label=f"Other method: {OTHER_METHOD_MEAN_ERROR:.2f}"
+    )
+
+    ax.set_title("Mean Boundary Error vs Template Length")
+    ax.set_xlabel("Template Length (samples)")
+    ax.set_ylabel("Mean Boundary Error (samples)")
+
+    ax.grid(alpha=GRID_ALPHA)
+    ax.legend()
+
+    fig.tight_layout()
+
+    output_file = os.path.join(
+        EXPLORATION_DIR,
+        "mean_error_vs_template_length.pdf"
+    )
+
+    fig.savefig(output_file, format="pdf")
+    plt.close(fig)
+
+    # ----------------------------------------------
+    # Plot 2: TPR
+    # ----------------------------------------------
+
+    fig, ax = plt.subplots(figsize=FIGSIZE)
+
+    ax.plot(
+        template_lengths,
+        tpr_values,
+        marker="o",
+        linewidth=2,
+        color=TPR_COLOR,
+        label="SAD detection rate"
+    )
+
+    ax.axhline(
+        OTHER_METHOD_TPR,
+        color=REFERENCE_COLOR,
+        linestyle="--",
+        linewidth=2,
+        label=f"Other method: {OTHER_METHOD_TPR:.2f}%"
+    )
+
+    ax.set_title("Detection Rate vs Template Length")
+    ax.set_xlabel("Template Length (samples)")
+    ax.set_ylabel("Detection Rate (%)")
+
+    ax.set_ylim(0, 105)
+
+    ax.grid(alpha=GRID_ALPHA)
+    ax.legend()
+
+    fig.tight_layout()
+
+    output_file = os.path.join(
+        EXPLORATION_DIR,
+        "tpr_vs_template_length.pdf"
+    )
+
+    fig.savefig(output_file, format="pdf")
+    plt.close(fig)
+
+    # ----------------------------------------------
+    # Best template length
+    # ----------------------------------------------
+
+    valid = np.isfinite(scores)
+
+    if np.any(valid):
+        best_index = np.argmax(scores[valid])
+
+        valid_results = results[valid]
+        best = valid_results[best_index]
+
+        print("\n" + "=" * 50)
+        print("BEST TEMPLATE LENGTH")
+        print("=" * 50)
+        print(f"Template length: {int(best[0])}")
+        print(f"Mean error: {best[1]:.2f} samples")
+        print(f"Detection rate: {best[2]:.2f}%")
+        print(f"Composite score: {best[5]:.5f}")
+
+    print("\nPlots saved in:")
+    print(EXPLORATION_DIR)
+
+
+# ==================================================
+# Main
+# ==================================================
+
+def main():
+
+    parser = argparse.ArgumentParser(
+        description="SAD template length space exploration."
+    )
+
+    parser.add_argument(
+        "--plot_only",
+        action="store_true",
+        help="Only plot previously saved exploration results."
+    )
+
+    args = parser.parse_args()
+
+    if args.plot_only:
+
+        if not os.path.exists(RESULTS_FILE):
+            raise FileNotFoundError(
+                f"Results file not found: {RESULTS_FILE}"
+            )
+
+        results = np.loadtxt(
+            RESULTS_FILE,
+            delimiter="\t",
+            skiprows=1,
+            ndmin=2
+        )
+
+    else:
+        results = run_exploration()
+
+    plot_results(results)
+
+
+if __name__ == "__main__":
+    main()
