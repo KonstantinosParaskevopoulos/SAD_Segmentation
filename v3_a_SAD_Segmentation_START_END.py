@@ -89,7 +89,7 @@ def main():
                 else:
                     f.write(f"{boundaries[0]}\t{boundaries[1]}\n")
             print(f"Processed trace {index}/{n_traces - 1}")
-        results = SAD_lib.evaluate_results(h5, n_traces)
+        results = SAD_lib.evaluate_results(h5, n_traces, OUTPUT_DIR)
         SAD_lib.plot_error_histogram(results)
             
 

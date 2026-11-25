@@ -467,7 +467,7 @@ def plot_sad_scores(scores, candidates, stride, title, output_file, boundaries=N
     plt.close(fig)
 
 
-def evaluate_results(h5, n_traces):
+def evaluate_results(h5, n_traces, output_dir=config.OUTPUT_DIR):
     results = []
 
     for index in range(n_traces):
@@ -478,7 +478,8 @@ def evaluate_results(h5, n_traces):
 
         # Load detected boundaries
         result_file = os.path.join(
-            config.OUTPUT_DIR, f"trace_{index}.txt"
+            #config.OUTPUT_DIR, f"trace_{index}.txt"
+            output_dir, f"trace_{index}.txt"
         )
         detected_start, detected_end = np.loadtxt(
             result_file, delimiter="\t", ndmin=1
@@ -511,7 +512,8 @@ def evaluate_results(h5, n_traces):
 
     # Save metrics: average error, start error, end error
     output_file = os.path.join(
-        config.OUTPUT_DIR, "errors.txt"
+        #config.OUTPUT_DIR, "errors.txt"
+        output_dir, "errors.txt"
     )
 
     np.savetxt(
