@@ -13,6 +13,7 @@ import config
 # ==================================================
 
 SAD_SCRIPT = "v3_a_SAD_Segmentation_START_END.py"
+SAD_SCRIPT_FULL_CO = "v3_b_SAD_Segmentation_FULL_CO.py"
 
 TEMPLATE_LENGTHS = [
     100,
