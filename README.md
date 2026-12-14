@@ -44,8 +44,8 @@ search followed by local sample-by-sample refinement.
 - TOP_K: 10
 
 #### In/Out File Config
-- HDF5_FILE: /local/scratch/paraskevopoulosk/Datasets/BASE/chameleon_base_chunk_1_SAD.h5
-- OUTPUT_DIR: /local/scratch/paraskevopoulosk/Datasets/BASE/SAD_OUT
+- HDF5_FILE: /home/paraskevopoulosk/Datasets/BASE/chameleon_base_chunk_1_SAD.h5
+- OUTPUT_DIR: /home/paraskevopoulosk/Datasets/BASE/SAD_OUT
 
 #### Template Trace Config
 - REFERENCE_TRACE: 0

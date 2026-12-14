@@ -37,8 +37,8 @@ stride_per_counter = {
 #window_size = win_size_per_counter[COUNTERMEASURE] #20_000
 #stride = stride_per_counter[COUNTERMEASURE]#100
 
-HDF5_FILE = f"/local/scratch/paraskevopoulosk/Datasets/{COUNTERMEASURE.upper()}/CHAM_IN/chameleon_{COUNTERMEASURE}_chunk_1_SAD.h5" #chameleon_{COUNTERMEASURE}_chunk_1_SAD.h5" #"/path/to/dataset.h5"chameleon_base_chunk_1_SAD.h5
-OUTPUT_DIR = f"/local/scratch/paraskevopoulosk/Datasets/{COUNTERMEASURE.upper()}/SAD_OUT_test" #"./sad_results"
+HDF5_FILE = f"/home/paraskevopoulosk/Datasets/{COUNTERMEASURE.upper()}/CHAM_IN/chameleon_{COUNTERMEASURE}_chunk_1_SAD.h5" #chameleon_{COUNTERMEASURE}_chunk_1_SAD.h5" #"/path/to/dataset.h5"chameleon_base_chunk_1_SAD.h5
+OUTPUT_DIR = f"/home/paraskevopoulosk/Datasets/{COUNTERMEASURE.upper()}/SAD_OUT_test" #"./sad_results"
 
 REFERENCE_TRACE = 0
 REFERENCE_PINPOINT = 0
