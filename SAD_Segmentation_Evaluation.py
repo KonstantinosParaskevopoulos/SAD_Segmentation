@@ -96,10 +96,18 @@ parser.add_argument(
         required=True,
         help="Template Length in Samples."
     )
+parser.add_argument(
+        "--output_dir",
+        type=str,
+        default=config.OUTPUT_DIR,
+        help="Output directory for this run."
+    )
+
 args = parser.parse_args()
 TEMPLATE_LENGTH=args.template_length
+OUTPUT_DIR = args.output_dir
 
-input_file = os.path.join(config.OUTPUT_DIR, "errors.txt")
+input_file = os.path.join(OUTPUT_DIR, "errors.txt")
 
 results = np.loadtxt(
     input_file,

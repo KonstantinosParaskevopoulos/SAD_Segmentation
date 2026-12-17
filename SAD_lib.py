@@ -114,10 +114,31 @@ def calculate_sad(trace, template, stride):
 # Candidate Selection
 # --------------------------------------------------
 
+# def find_candidates(scores, stride, top_k):
+#     indices = np.argpartition(scores, min(top_k, len(scores)) - 1)[
+#         :min(top_k, len(scores))
+#     ]
+
+#     indices = indices[np.argsort(scores[indices])]
+
+#     return [
+#         (int(index * stride), int(scores[index]))
+#         for index in indices
+#     ]
 def find_candidates(scores, stride, top_k):
-    indices = np.argpartition(scores, min(top_k, len(scores)) - 1)[
-        :min(top_k, len(scores))
-    ]
+
+    if stride <= 0:
+        raise ValueError("Stride must be positive.")
+
+    if top_k <= 0:
+        raise ValueError("top_k must be positive.")
+
+    if len(scores) == 0:
+        return []
+
+    k = min(top_k, len(scores))
+
+    indices = np.argpartition(scores, k - 1)[:k]
 
     indices = indices[np.argsort(scores[indices])]
 
@@ -125,7 +146,6 @@ def find_candidates(scores, stride, top_k):
         (int(index * stride), int(scores[index]))
         for index in indices
     ]
-
 # --------------------------------------------------
 # Joint Boundary Selection
 # --------------------------------------------------
@@ -475,20 +495,81 @@ def plot_sad_scores(scores, candidates, stride, title, output_file, boundaries=N
     plt.close(fig)
 
 
-def evaluate_results(h5, n_traces, output_dir=config.OUTPUT_DIR):
+# def evaluate_results(h5, n_traces, output_dir=config.OUTPUT_DIR):
+#     results = []
+
+#     for index in range(n_traces):
+#         # if index == config.REFERENCE_TRACE:
+#         #     continue
+#         # Load ground-truth boundaries
+#         gt_start, gt_end = load_pinpoint(
+#             h5, index, config.REFERENCE_PINPOINT
+#         )
+
+#         # Load detected boundaries
+#         result_file = os.path.join(
+#             #config.OUTPUT_DIR, f"trace_{index}.txt"
+#             output_dir, f"trace_{index}.txt"
+#         )
+#         detected_start, detected_end = np.loadtxt(
+#             result_file, delimiter="\t", ndmin=1
+#         )
+
+#         # Failed detection
+#         if np.isnan(detected_start) or np.isnan(detected_end):
+#             avg_error = np.nan
+#             start_error = np.nan
+#             end_error = np.nan
+#             success = 0
+
+#         else:
+#             start_error = abs(detected_start - gt_start)
+#             end_error = abs(detected_end - gt_end)
+#             avg_error = (start_error + end_error) / 2
+#             success = 1
+
+#         results.append([
+#             avg_error,
+#             start_error,
+#             end_error,
+#             success
+#         ])
+#     results = np.array(results)
+    
+#     success_rate = np.mean(results[:, 3]) * 100
+#     print(f"Detection success rate: {success_rate:.2f}%")
+#     print(f"Successful detections: {int(np.sum(results[:, 3]))}/{n_traces}")
+
+#     # Save metrics: average error, start error, end error
+#     output_file = os.path.join(
+#         #config.OUTPUT_DIR, "errors.txt"
+#         output_dir, "errors.txt"
+#     )
+
+#     np.savetxt(
+#         output_file,
+#         results,
+#         fmt="%.0f",
+#         delimiter="\t"
+#     )
+
+#     return results
+
+
+def evaluate_results(h5, trace_indices, output_dir=config.OUTPUT_DIR):
     results = []
 
-    for index in range(n_traces):
-        # Load ground-truth boundaries
+    for index in trace_indices:
+        # Load ground-truth boundaries using the ORIGINAL trace index
         gt_start, gt_end = load_pinpoint(
             h5, index, config.REFERENCE_PINPOINT
         )
 
-        # Load detected boundaries
+        # Load detected boundaries using the ORIGINAL trace index
         result_file = os.path.join(
-            #config.OUTPUT_DIR, f"trace_{index}.txt"
             output_dir, f"trace_{index}.txt"
         )
+
         detected_start, detected_end = np.loadtxt(
             result_file, delimiter="\t", ndmin=1
         )
@@ -510,28 +591,35 @@ def evaluate_results(h5, n_traces, output_dir=config.OUTPUT_DIR):
             avg_error,
             start_error,
             end_error,
-            success
+            success,
+            index  # Preserve original trace index
         ])
-    results = np.array(results)
-    
-    success_rate = np.mean(results[:, 3]) * 100
-    print(f"Detection success rate: {success_rate:.2f}%")
-    print(f"Successful detections: {int(np.sum(results[:, 3]))}/{n_traces}")
 
-    # Save metrics: average error, start error, end error
-    output_file = os.path.join(
-        #config.OUTPUT_DIR, "errors.txt"
-        output_dir, "errors.txt"
+    results = np.asarray(results)
+
+    if len(results) == 0:
+        raise ValueError("No traces available for evaluation.")
+
+    success_rate = np.mean(results[:, 3]) * 100
+
+    print(f"Detection success rate: {success_rate:.2f}%")
+    print(
+        f"Successful detections: "
+        f"{int(np.sum(results[:, 3]))}/{len(trace_indices)}"
     )
+
+    output_file = os.path.join(output_dir, "errors.txt")
 
     np.savetxt(
         output_file,
         results,
         fmt="%.0f",
-        delimiter="\t"
+        delimiter="\t",
+        header="avg_error\tstart_error\tend_error\tsuccess\ttrace_index"
     )
 
     return results
+
 
 
 # def plot_error_histogram(results):
@@ -688,7 +776,7 @@ def plot_error_histogram(results, template_length):
 
     output_file = os.path.join(
         config.OUTPUT_DIR,
-        f"{PLOT_METRIC}_histogram_TL{template_length}.pdf"
+        f"{PLOT_METRIC}_histogram{template_length}.pdf"
     )
 
     fig.savefig(output_file, format="pdf", bbox_inches="tight")

@@ -347,33 +347,78 @@ def run_single_experiment(template_length):
     else:
         mean_error = np.nan
 
-    # Detection success rate
-    success = results[:, 3]
+    # # Detection success rate
+    # success = results[:, 3]
 
+    # successful_detections = int(np.sum(success))
+    # total_traces = len(results)
+
+    # tpr = np.mean(success) * 100
+
+    # # Composite score
+    # if np.isfinite(mean_error):
+    #     error_quality = 1 / (
+    #         1 + mean_error / ERROR_SCALE
+    #     )
+
+    #     score = (
+    #         ERROR_WEIGHT * error_quality +
+    #         TPR_WEIGHT * (tpr / 100)
+    #     )
+    # else:
+    #     score = np.nan
+
+    # print(
+    #     f"[DONE] Template length: {template_length} | "
+    #     f"Mean error: {mean_error:.2f} | "
+    #     f"TPR: {tpr:.2f}% | "
+    #     f"Score: {score:.5f}"
+    # )
+    # Detection success rate
+    success = results[:, 3].astype(bool)
+    
     successful_detections = int(np.sum(success))
     total_traces = len(results)
-
     tpr = np.mean(success) * 100
-
-    # Composite score
-    if np.isfinite(mean_error):
-        error_quality = 1 / (
-            1 + mean_error / ERROR_SCALE
-        )
-
-        score = (
-            ERROR_WEIGHT * error_quality +
-            TPR_WEIGHT * (tpr / 100)
-        )
-    else:
-        score = np.nan
-
-    print(
-        f"[DONE] Template length: {template_length} | "
-        f"Mean error: {mean_error:.2f} | "
-        f"TPR: {tpr:.2f}% | "
-        f"Score: {score:.5f}"
+    
+    # Localization error: use the worse of the two boundaries
+    start_errors = results[:, 1]
+    end_errors = results[:, 2]
+    
+    boundary_errors = np.maximum(start_errors, end_errors)
+    
+    valid = (
+        success &
+        np.isfinite(boundary_errors)
     )
+    
+    # Conditional localization statistics (successful detections only)
+    if np.any(valid):
+        mean_error = np.mean(results[valid, 0])
+        median_error = np.median(boundary_errors[valid])
+        percentile_95 = np.percentile(boundary_errors[valid], 95)
+    else:
+        mean_error = np.nan
+        median_error = np.nan
+        percentile_95 = np.nan
+    
+    # Exponential localization score
+    ERROR_SCALE = 10_000.0
+    
+    localization_quality = np.zeros(total_traces)
+    
+    localization_quality[valid] = np.exp(
+        -boundary_errors[valid] / ERROR_SCALE
+    )
+    
+    # Failed detections already have zero quality
+    score = 100 * np.mean(localization_quality)
+    
+    print(f"Mean average boundary error: {mean_error:.2f}")
+    print(f"Median worst-boundary error: {median_error:.2f}")
+    print(f"95th percentile worst-boundary error: {percentile_95:.2f}")
+    print(f"Detection rate: {tpr:.2f}%")
+    print(f"Localization score: {score:.4f}")
 
     return [
         template_length,

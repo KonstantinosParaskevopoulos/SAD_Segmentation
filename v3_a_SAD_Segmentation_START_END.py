@@ -63,8 +63,14 @@ def main():
 
         start_template, end_template = SAD_lib.select_reference(h5, TEMPLATE_LENGTH)
 
-        for index in range(n_traces):
+        #for index in range(n_traces):
+        # Exclude the reference trace from evaluation
+        trace_indices = [
+            index for index in range(n_traces)
+            if index != config.REFERENCE_TRACE
+        ]
 
+        for index in trace_indices:
             trace = SAD_lib.load_trace(h5, index)
 
             start_scores = SAD_lib.calculate_sad(
@@ -89,7 +95,8 @@ def main():
                 else:
                     f.write(f"{boundaries[0]}\t{boundaries[1]}\n")
             print(f"Processed trace {index}/{n_traces - 1}")
-        results = SAD_lib.evaluate_results(h5, n_traces, OUTPUT_DIR)
+        #results = SAD_lib.evaluate_results(h5, n_traces, OUTPUT_DIR)
+        results = SAD_lib.evaluate_results(h5, trace_indices, OUTPUT_DIR)
         SAD_lib.plot_error_histogram(results, TEMPLATE_LENGTH)
             
 
