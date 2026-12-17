@@ -80,7 +80,15 @@ def calculate_sad(trace, template, stride):
 
     scores = np.empty(n_positions, dtype=np.int64)
 
-    chunk_size = 100_000
+    #chunk_size = 100_000
+
+    # Limit the number of elements processed per chunk
+    MAX_CHUNK_ELEMENTS = 5_000_000
+
+    chunk_size = max(
+        1,
+        MAX_CHUNK_ELEMENTS // template_length
+    )
 
     for chunk_start in range(0, n_positions, chunk_size):
         chunk_end = min(chunk_start + chunk_size, n_positions)
@@ -258,7 +266,7 @@ def select_boundaries(      # Latest Version End scans start after Start pinpoin
             start_candidates,
             stride,
             f"Trace {trace_index} - Start Template",
-            os.path.join(plot_dir, f"trace_{trace_index}_start.pdf"),
+            os.path.join(plot_dir, f"TL_{template_length}_trace_{trace_index}_start.pdf"),
             boundaries=best_pair
         )
 
@@ -267,7 +275,7 @@ def select_boundaries(      # Latest Version End scans start after Start pinpoin
             end_candidates,
             stride,
             f"Trace {trace_index} - End Template",
-            os.path.join(plot_dir, f"trace_{trace_index}_end.pdf"),
+            os.path.join(plot_dir, f"TL_{template_length}_trace_{trace_index}_end.pdf"),
             boundaries=best_pair
         )
 
@@ -294,7 +302,7 @@ def select_boundaries_dbg(start_scores, end_scores, trace_length, template_lengt
             start_candidates,
             stride,
             f"Trace {trace_index} - Start Template",
-            os.path.join(plot_dir, f"trace_{trace_index}_start.pdf")
+            os.path.join(plot_dir, f"TL_{template_length}_trace_{trace_index}_start.pdf"),
         )
 
         plot_sad_scores(
@@ -302,7 +310,7 @@ def select_boundaries_dbg(start_scores, end_scores, trace_length, template_lengt
             end_candidates,
             stride,
             f"Trace {trace_index} - End Template",
-            os.path.join(plot_dir, f"trace_{trace_index}_end.pdf")
+            os.path.join(plot_dir, f"TL_{template_length}_trace_{trace_index}_end.pdf"),
         )
 
     start_median = max(float(np.median(start_scores)), 1.0)
@@ -569,7 +577,7 @@ def evaluate_results(h5, n_traces, output_dir=config.OUTPUT_DIR):
 #     plt.close(fig)
 
 
-def plot_error_histogram(results):
+def plot_error_histogram(results, template_length):
 
     # =========================
     # Plot configuration
@@ -669,7 +677,7 @@ def plot_error_histogram(results):
         bbox=dict(boxstyle="round", facecolor="white", alpha=0.85)
     )
 
-    ax.set_title(f"Histogram of {label}")
+    ax.set_title(f"Histogram of {label} TL: {template_length}")
     ax.set_xlabel(f"{label} (samples)")
     ax.set_ylabel("Number of traces")
 
@@ -680,7 +688,7 @@ def plot_error_histogram(results):
 
     output_file = os.path.join(
         config.OUTPUT_DIR,
-        f"{PLOT_METRIC}_histogram.pdf"
+        f"{PLOT_METRIC}_histogram_TL{template_length}.pdf"
     )
 
     fig.savefig(output_file, format="pdf", bbox_inches="tight")

@@ -84,6 +84,20 @@ import os
 import numpy as np
 import SAD_lib
 import config
+import argparse
+
+parser = argparse.ArgumentParser(
+        description="Create a smaller Chameleon HDF5 test dataset."
+    )
+
+parser.add_argument(
+        "-tl", "--template_length",
+        type=int,
+        required=True,
+        help="Template Length in Samples."
+    )
+args = parser.parse_args()
+TEMPLATE_LENGTH=args.template_length
 
 input_file = os.path.join(config.OUTPUT_DIR, "errors.txt")
 
@@ -93,4 +107,4 @@ results = np.loadtxt(
     ndmin=2
 )
 
-SAD_lib.plot_error_histogram(results)
+SAD_lib.plot_error_histogram(results, TEMPLATE_LENGTH)

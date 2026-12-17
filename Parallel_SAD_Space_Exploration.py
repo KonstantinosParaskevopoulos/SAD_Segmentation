@@ -415,24 +415,18 @@ def run_exploration():
                     f"[FAILED] Template length {template_length}: {error}"
                 )
 
-    # Check that all experiments completed successfully
-    failed = [
-        length for length in TEMPLATE_LENGTHS
-        if length not in results_by_length
-    ]
-
-    if failed:
-        raise RuntimeError(
-            f"Space exploration failed for template lengths: {failed}"
-        )
-
-    # Restore original TEMPLATE_LENGTHS order
+    # Restore original TEMPLATE_LENGTHS order,
+    # keeping only successful experiments.
     all_results = np.array([
         results_by_length[length]
         for length in TEMPLATE_LENGTHS
+        if length in results_by_length
     ])
-
-    # Save numerical results
+    
+    if len(all_results) == 0:
+        raise RuntimeError("All experiments failed.")
+    
+    # Save successful results, even if some experiments failed.
     np.savetxt(
         RESULTS_FILE,
         all_results,
@@ -444,11 +438,55 @@ def run_exploration():
         ),
         comments=""
     )
-
+    
+    failed = [
+        length for length in TEMPLATE_LENGTHS
+        if length not in results_by_length
+    ]
+    
     print("\nSpace exploration completed.")
+    print(f"Successful experiments: {len(all_results)}/{len(TEMPLATE_LENGTHS)}")
     print(f"Results saved to: {RESULTS_FILE}")
-
+    
+    if failed:
+        print(f"Failed template lengths: {failed}")
+    
     return all_results
+
+    # # Check that all experiments completed successfully
+    # failed = [
+    #     length for length in TEMPLATE_LENGTHS
+    #     if length not in results_by_length
+    # ]
+
+    # if failed:
+    #     raise RuntimeError(
+    #         f"Space exploration failed for template lengths: {failed}"
+    #     )
+
+    # # Restore original TEMPLATE_LENGTHS order
+    # all_results = np.array([
+    #     results_by_length[length]
+    #     for length in TEMPLATE_LENGTHS
+    # ])
+
+    # # Save numerical results
+    # np.savetxt(
+    #     RESULTS_FILE,
+    #     all_results,
+    #     delimiter="\t",
+    #     fmt=["%d", "%.2f", "%.2f", "%d", "%d", "%.5f"],
+    #     header=(
+    #         "template_length\tmean_error\tTPR\t"
+    #         "successful_detections\ttotal_traces\tscore"
+    #     ),
+    #     comments=""
+    # )
+
+    # print("\nSpace exploration completed.")
+    # print(f"Results saved to: {RESULTS_FILE}")
+
+    # return all_results
 
 
 
