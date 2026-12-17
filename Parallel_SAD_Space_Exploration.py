@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 # ==================================================
 # Configuration
 # ==================================================
-MAX_WORKERS = 5
+MAX_WORKERS = 3
 SAD_SCRIPT = "v3_a_SAD_Segmentation_START_END.py"
 SAD_SCRIPT_FULL_CO = "v3_b_SAD_Segmentation_FULL_CO.py"
 
@@ -376,22 +376,22 @@ def run_single_experiment(template_length):
     # )
     # Detection success rate
     success = results[:, 3].astype(bool)
-    
+
     successful_detections = int(np.sum(success))
     total_traces = len(results)
     tpr = np.mean(success) * 100
-    
+
     # Localization error: use the worse of the two boundaries
     start_errors = results[:, 1]
     end_errors = results[:, 2]
-    
+
     boundary_errors = np.maximum(start_errors, end_errors)
-    
+
     valid = (
         success &
         np.isfinite(boundary_errors)
     )
-    
+
     # Conditional localization statistics (successful detections only)
     if np.any(valid):
         mean_error = np.mean(results[valid, 0])
@@ -401,19 +401,19 @@ def run_single_experiment(template_length):
         mean_error = np.nan
         median_error = np.nan
         percentile_95 = np.nan
-    
+
     # Exponential localization score
     ERROR_SCALE = 10_000.0
-    
+
     localization_quality = np.zeros(total_traces)
-    
+
     localization_quality[valid] = np.exp(
         -boundary_errors[valid] / ERROR_SCALE
     )
-    
+
     # Failed detections already have zero quality
     score = 100 * np.mean(localization_quality)
-    
+
     print(f"Mean average boundary error: {mean_error:.2f}")
     print(f"Median worst-boundary error: {median_error:.2f}")
     print(f"95th percentile worst-boundary error: {percentile_95:.2f}")
